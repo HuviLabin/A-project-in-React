@@ -26,6 +26,7 @@ export function refreshAccessToken(): Promise<string> {
         refresh_token: refreshToken,
       })
       tokenStorage.save(data)
+      authEvents.emitTokensRefreshed()
       return data.access_token
     })().finally(() => {
       refreshPromise = null

@@ -5,16 +5,25 @@ export type LogoutReason = 'manual' | 'expired' | 'idle'
 
 type Listener = (reason: LogoutReason) => void
 
-const listeners = new Set<Listener>()
+const sessionEndedListeners = new Set<Listener>()
+const tokensRefreshedListeners = new Set<() => void>()
+
+function subscribe<T>(set: Set<T>, listener: T) {
+  set.add(listener)
+  return () => {
+    set.delete(listener)
+  }
+}
 
 export const authEvents = {
-  onSessionEnded(listener: Listener) {
-    listeners.add(listener)
-    return () => {
-      listeners.delete(listener)
-    }
-  },
+  onSessionEnded: (listener: Listener) => subscribe(sessionEndedListeners, listener),
   emitSessionEnded(reason: LogoutReason) {
-    listeners.forEach((listener) => listener(reason))
+    sessionEndedListeners.forEach((listener) => listener(reason))
+  },
+
+  /** נקרא אחרי רענון טוקן — כדי לעדכן את פרטי המשתמש (למשל אם התפקיד השתנה) */
+  onTokensRefreshed: (listener: () => void) => subscribe(tokensRefreshedListeners, listener),
+  emitTokensRefreshed() {
+    tokensRefreshedListeners.forEach((listener) => listener())
   },
 }
