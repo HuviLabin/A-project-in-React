@@ -67,7 +67,9 @@ cp sample.env .env
 ```env
 DATABASE_URL=postgresql://user:password@localhost:5432/task_manager_db
 SECRET_KEY=your-secret-key
-ACCESS_TOKEN_EXPIRE_MINUTES=60
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
 ### 3. Initialize the Database
@@ -113,12 +115,15 @@ Interactive API documentation (Swagger UI) is available at:
 
 ## API Endpoints
 
-All endpoints except `POST /auth/login` require a valid `Authorization: Bearer <token>` header.
+All endpoints except `POST /auth/login` and `POST /auth/refresh` require a valid `Authorization: Bearer <access_token>` header.
+
+The access token is short-lived (default 15 minutes) and carries the user's `role`, `username` and `name` claims so the client can adapt its UI. The refresh token (default 7 days) can only be used with `/auth/refresh`; every token has a `type` claim (`access` / `refresh`) so one can't be used in place of the other.
 
 ### Auth
 | Method | Endpoint | Description | Access |
 |--------|----------|-------------|--------|
-| `POST` | `/auth/login` | Authenticate with `username` (or `email`) & `password` to receive a JWT | Public |
+| `POST` | `/auth/login` | Authenticate with `username` (or `email`) & `password` to receive an access token and a refresh token | Public |
+| `POST` | `/auth/refresh` | Body `{"refresh_token": "..."}` — returns a new access/refresh token pair | Public (valid refresh token) |
 | `GET` | `/auth/me` | Get the currently authenticated user's profile | Authenticated |
 
 ### Users
