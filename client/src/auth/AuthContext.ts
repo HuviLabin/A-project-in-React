@@ -5,6 +5,8 @@ import type { LogoutReason } from './authEvents'
 export interface AuthContextValue {
   /** המשתמש המחובר (מפוענח מטוקן הגישה), או null */
   user: AuthUser | null
+  /** למה הסשן האחרון הסתיים (null = לא הסתיים / התחברות חדשה) */
+  endReason: LogoutReason | null
   login: (username: string, password: string) => Promise<void>
   logout: (reason?: LogoutReason) => void
 }

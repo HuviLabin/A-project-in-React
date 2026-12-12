@@ -32,6 +32,7 @@ function sameUser(a: AuthUser | null, b: AuthUser | null) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [user, setUser] = useState<AuthUser | null>(restoreUser)
+  const [endReason, setEndReason] = useState<LogoutReason | null>(null)
   const userRef = useRef(user)
   useEffect(() => {
     userRef.current = user
@@ -46,7 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (reason: LogoutReason = 'manual') => {
       tokenStorage.clear()
       clearActivity()
+      // כמה בקשות שנכשלו במקביל עלולות לבקש ניתוק — מטפלים רק בראשונה
+      if (!userRef.current) return
+      userRef.current = null
       setUser(null)
+      setEndReason(reason)
 
       if (reason === 'expired') {
         // 401 — הסשן פג. מציגים דף 401 שמוביל לכניסה, ושומרים לאן לחזור.
@@ -65,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!loggedIn) throw new Error('התקבל טוקן לא תקין מהשרת')
     tokenStorage.save(tokens)
     markActivity()
+    setEndReason(null)
     setUser(loggedIn)
   }, [])
 
@@ -78,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event.key !== null && !tokenStorage.isTokenKey(event.key)) return
       if (!tokenStorage.getAccessToken()) {
         if (userRef.current) {
+          userRef.current = null
           setUser(null)
           navigate('/login', { replace: true, state: { reason: 'manual' } })
         }
@@ -89,7 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [navigate, updateUserFromStorage])
 
-  const value = useMemo<AuthContextValue>(() => ({ user, login, logout }), [user, login, logout])
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, endReason, login, logout }),
+    [user, endReason, login, logout],
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

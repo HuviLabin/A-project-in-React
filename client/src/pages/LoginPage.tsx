@@ -24,7 +24,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const redirectTo = state.from && state.from !== '/login' ? state.from : '/tasks'
+  const redirectTo = state.from && !['/login', '/401'].includes(state.from) ? state.from : '/tasks'
 
   if (user) return <Navigate to={redirectTo} replace />
 
