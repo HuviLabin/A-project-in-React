@@ -8,6 +8,8 @@ import ForbiddenPage from './pages/errors/ForbiddenPage'
 import NotFoundPage from './pages/errors/NotFoundPage'
 import UnauthorizedPage from './pages/errors/UnauthorizedPage'
 import LoginPage from './pages/LoginPage'
+import ProjectDetailsPage from './pages/projects/ProjectDetailsPage'
+import ProjectsPage from './pages/projects/ProjectsPage'
 import TaskDetailsPage from './pages/tasks/TaskDetailsPage'
 import TaskFormPage from './pages/tasks/TaskFormPage'
 import TasksPage from './pages/tasks/TasksPage'
@@ -28,6 +30,9 @@ export default function App() {
             </Route>
             <Route path="/tasks/:id" element={<TaskDetailsPage />} />
             <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
+
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/:id" element={<ProjectDetailsPage />} />
           </Route>
 
           <Route path="/403" element={<ForbiddenPage />} />

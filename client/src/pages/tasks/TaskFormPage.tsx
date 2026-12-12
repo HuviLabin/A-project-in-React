@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { tasksApi } from '../../api/endpoints'
 import { getErrorMessage } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
@@ -21,6 +21,8 @@ export default function TaskFormPage() {
   const validId = !isEdit || (Number.isInteger(taskId) && taskId > 0)
   const { user } = useAuth()
   const lookups = useLookups()
+  // מאפשר לפתוח "משימה חדשה" עם פרויקט מוגדר מראש (?project=3)
+  const defaultProjectId = useSearchParams()[0].get('project') ?? ''
 
   const { data: task, loading, error, reload } = useAsync(
     () => (isEdit && validId ? tasksApi.get(taskId) : Promise.resolve(undefined)),
@@ -35,7 +37,13 @@ export default function TaskFormPage() {
         <ForbiddenPage message="אין לך הרשאה לערוך משימה זו." />
       ) : (
         // key: מאתחל את הטופס מחדש כשהמשימה נטענת
-        <TaskForm key={task?.id ?? 'new'} task={task} user={user} lookups={lookups} />
+        <TaskForm
+          key={task?.id ?? 'new'}
+          task={task}
+          defaultProjectId={defaultProjectId}
+          user={user}
+          lookups={lookups}
+        />
       )}
     </AsyncState>
   )
@@ -52,7 +60,7 @@ interface FormValues {
   user_id: string
 }
 
-function initialValues(task: Task | undefined): FormValues {
+function initialValues(task: Task | undefined, defaultProjectId: string): FormValues {
   return {
     title: task?.title ?? '',
     description: task?.description ?? '',
@@ -60,20 +68,21 @@ function initialValues(task: Task | undefined): FormValues {
     priority: task?.priority ?? 'low',
     due_date: task?.due_date ?? todayIso(),
     estimated_hours: task ? String(task.estimated_hours) : '1',
-    project_id: task?.project_id ? String(task.project_id) : '',
+    project_id: task ? (task.project_id ? String(task.project_id) : '') : defaultProjectId,
     user_id: task?.user_id ? String(task.user_id) : '',
   }
 }
 
 interface FormProps {
   task: Task | undefined
+  defaultProjectId: string
   user: AuthUser | null
   lookups: Lookups
 }
 
-function TaskForm({ task, user, lookups }: FormProps) {
+function TaskForm({ task, defaultProjectId, user, lookups }: FormProps) {
   const navigate = useNavigate()
-  const [values, setValues] = useState<FormValues>(() => initialValues(task))
+  const [values, setValues] = useState<FormValues>(() => initialValues(task, defaultProjectId))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const canAssign = permissions.canAssignToOthers(user)
