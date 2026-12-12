@@ -8,11 +8,13 @@ import ForbiddenPage from './pages/errors/ForbiddenPage'
 import NotFoundPage from './pages/errors/NotFoundPage'
 import UnauthorizedPage from './pages/errors/UnauthorizedPage'
 import LoginPage from './pages/LoginPage'
+import ProfilePage from './pages/ProfilePage'
 import ProjectDetailsPage from './pages/projects/ProjectDetailsPage'
 import ProjectsPage from './pages/projects/ProjectsPage'
 import TaskDetailsPage from './pages/tasks/TaskDetailsPage'
 import TaskFormPage from './pages/tasks/TaskFormPage'
 import TasksPage from './pages/tasks/TasksPage'
+import UsersPage from './pages/users/UsersPage'
 
 export default function App() {
   return (
@@ -33,6 +35,11 @@ export default function App() {
 
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:id" element={<ProjectDetailsPage />} />
+
+            <Route element={<RequirePermission allow={permissions.canViewUsers} />}>
+              <Route path="/users" element={<UsersPage />} />
+            </Route>
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
           <Route path="/403" element={<ForbiddenPage />} />
