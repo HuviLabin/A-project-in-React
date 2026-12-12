@@ -1,39 +1,48 @@
 import { useCallback, useEffect, useState, type DependencyList } from 'react'
 
-interface AsyncState<T> {
+interface Result<T> {
+  /** לאיזו "גרסה" של הבקשה שייכת התוצאה */
+  key: string | null
   data: T | undefined
   error: unknown
-  loading: boolean
 }
 
 /**
  * מריץ פונקציה אסינכרונית כשה-deps משתנים ומחזיר { data, error, loading, reload }.
- * מתעלם מתשובות ישנות אם ה-deps השתנו בינתיים.
+ * תשובות ישנות (של deps קודמים) נזרקות.
+ * ה-deps צריכים להיות ערכים פשוטים (מספרים / מחרוזות / אובייקטים קטנים).
  */
 export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
-  const [state, setState] = useState<AsyncState<T>>({ data: undefined, error: null, loading: true })
   const [version, setVersion] = useState(0)
+  const key = JSON.stringify([...deps, version])
+  const [result, setResult] = useState<Result<T>>({ key: null, data: undefined, error: null })
 
   useEffect(() => {
     let cancelled = false
-    setState((s) => ({ ...s, loading: true, error: null }))
     fn().then(
-      (data) => !cancelled && setState({ data, error: null, loading: false }),
-      (error: unknown) => !cancelled && setState({ data: undefined, error, loading: false }),
+      (data) => !cancelled && setResult({ key, data, error: null }),
+      (error: unknown) => !cancelled && setResult({ key, data: undefined, error }),
     )
     return () => {
       cancelled = true
     }
-    // fn נוצרת מחדש בכל רינדור; התלויות האמיתיות מגיעות ב-deps
+    // fn נוצרת מחדש בכל רינדור; התלויות האמיתיות מקודדות ב-key
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, version])
+  }, [key])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
   const setData = useCallback(
     (updater: (prev: T | undefined) => T | undefined) =>
-      setState((s) => ({ ...s, data: updater(s.data) })),
+      setResult((r) => ({ ...r, data: updater(r.data) })),
     [],
   )
 
-  return { ...state, reload, setData }
+  const loading = result.key !== key
+  return {
+    data: result.data,
+    error: loading ? null : result.error,
+    loading,
+    reload,
+    setData,
+  }
 }
