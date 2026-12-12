@@ -1,11 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { IdleWatcher } from './auth/IdleWatcher'
+import { permissions } from './auth/permissions'
 import { RequireAuth } from './auth/RequireAuth'
+import { RequirePermission } from './auth/RequirePermission'
 import { Layout } from './components/Layout'
 import ForbiddenPage from './pages/errors/ForbiddenPage'
 import NotFoundPage from './pages/errors/NotFoundPage'
 import UnauthorizedPage from './pages/errors/UnauthorizedPage'
 import LoginPage from './pages/LoginPage'
+import TaskDetailsPage from './pages/tasks/TaskDetailsPage'
+import TaskFormPage from './pages/tasks/TaskFormPage'
+import TasksPage from './pages/tasks/TasksPage'
 
 export default function App() {
   return (
@@ -17,7 +22,12 @@ export default function App() {
         <Route element={<Layout />}>
           <Route element={<RequireAuth />}>
             <Route index element={<Navigate to="/tasks" replace />} />
-            <Route path="/tasks" element={<h1>משימות</h1>} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route element={<RequirePermission allow={permissions.canCreateTask} />}>
+              <Route path="/tasks/new" element={<TaskFormPage />} />
+            </Route>
+            <Route path="/tasks/:id" element={<TaskDetailsPage />} />
+            <Route path="/tasks/:id/edit" element={<TaskFormPage />} />
           </Route>
 
           <Route path="/403" element={<ForbiddenPage />} />
